@@ -30,6 +30,7 @@ settings.json blocks reading `private_data/` (for future data-use agreements); o
 ## Commands
 
 - Compile paper: `cd partialID_Overleaf && latexmk -pdf arxiv.tex` (`-xelatex` if Overleaf uses XeLaTeX)
+- Rebuild the arXiv bundle (after compiling): `cd partialID_Overleaf && latexpand --empty-comments --expand-bbl arxiv.bbl arxiv.tex > ../arxiv_sub/arxiv.tex`; recopy any changed figures into `arxiv_sub/Figures/`
 - Python: `source project1venv/bin/activate`; dependencies in `requirements.txt`
 - Run analysis: `python -m src.[script]` from the repo root (`src` is installed editable)
 - Tests: `pytest` from the repo root
@@ -39,14 +40,14 @@ settings.json blocks reading `private_data/` (for future data-use agreements); o
 ## Paper conventions
 
 - Citations: `natbib` with `plainnat` (author–year); `\citet{}` in text, `\citep{}` in parentheses, never bare `\cite{}`
-- Notation: `partialID_Overleaf/Methodology/notation_setup.tex` (Section `sec:notation`, kept lean): estimand $\tau$ = ATE, two independent datasets, bands $[L_k, U_k]$, true band, gaps and ties, weights $\omega_L$, $\omega_U$. The CVaR quantile level in the DGK appendix is $\eta$.
+- Notation: `partialID_Overleaf/Methodology/notation_setup.tex` (Section `sec:notation`, kept lean): estimand $\tau$ = ATE, two independent datasets, bands $[L_k, U_k]$, the target band $\mathcal{B}_0 = [L_0, U_0]$ (`eq:true-band`; the printed paper says "target band", never "true band"), gaps and ties, weights $\omega_L$, $\omega_U$. In prose always "convex weight(s)" (oracle / estimated convex weight), never bare "weight" or "convex-combination weight"; "precision weight" is only the inverse-variance weight. The CVaR quantile level in the DGK appendix is $\eta$.
 - Spelling: British English
 
 ## Current state
 
 ### Method and framing
-- Convex combination method: stress-testing it and proving theorems. Brieuc's shorter proof of Prop 4.2 (`prop42_proof.pdf`) is under review. In the CLeaR paper that result is `prop:split-lower` (Prop. 1, proved in Appendix A.1), and the A.1 proof uses $F_k$ and Pólya's theorem, as his note does; notes in `quality_reports/reviews/2026-11-02_prop42-proof-notes.md` (open: keep Remark 2 or not).
-- Abstract (CLeaR submission, inline in `arxiv.tex`; the 2026-11-06 draft is in `Tex_Outdated/pre_clear_paper/Introduction/abstract.tex`): two independent studies each give a band, and the effect lies in their intersection. CIs for the intersection combine the per-study CIs:
+- Convex combination method: Brieuc's shorter proof of the split-validity result (`prop42_proof.pdf`, "Prop 4.2" in older notes) is adopted and is the proof in the paper (approved by Brieuc 2026-12-02). In the paper that result is `prop:split-upper` (Prop. 1, proved in Appendix B.1 (A.1 before 2026-12-02); stated at the lower end, as `prop:split-lower`, in the CLeaR submission). The B.1 proof: reduce to deterministic convex weights by conditioning on the training sample (Ji, Lei & Spector 2026, Thm 3.1, with the outer-bound property); bound sup_x |P(aZ₁ + bZ₂ ≤ x) − Φ(x)| ≤ ε₁ + ε₂ uniformly in the weight via $F_k$, Pólya's theorem and Lemma 5 (monotone expectation); move to estimated variances with Lemma 6 (variance ratio) and Slutsky along sequences. Results are numbered with one counter: Prop. 1 split validity, Cor. 2 band validity, Prop. 3 band consistency, Prop. 4 convex CLR validity (`thm:clr-upper-validity`, proved in App. C), Lemmas 5–6. Since 2026-12-01 the paper's single-end arguments (Šidák, oracle weight, split validity, consistency, B.1) are all at the upper end, matching CLR; notes in `quality_reports/reviews/2026-11-02_prop42-proof-notes.md`. The paper has no Remark environments (Remark 2 of the notes was dropped).
+- Abstract (inline in `arxiv.tex`, same content as the CLeaR submission; the 2026-11-06 draft is in `Tex_Outdated/pre_clear_paper/Introduction/abstract.tex`): two independent studies each give a band, and the effect lies in their intersection. CIs for the intersection combine the per-study CIs:
     1. the Šidák-corrected intersection, shown to coincide with CLR (2013);
     2. convex combinations of the two studies' bounds at each end, each a valid bound, with the oracle (narrowest) weight characterised;
     3. estimated weights, valid by sample splitting (band consistent without the weight converging) or by CLR over convex combinations. Overlap (2026-11-16): convex CLR without selection is P&S (2025) Section 5.2 (LCB_mix, Prop. 5) with two independent studies. New here: the version with selection, and the fusion setting;
@@ -176,19 +177,19 @@ Plan: `quality_reports/plans/2026-11-13_comparator-sets.md`. Stage 1 is done. St
     - M13's critical value is Hotelling's tube formula for d = 1, which is exact here (CLR 2013, p. 698, Remark 2).
     - `checks/clr_selection_check.py` compares the analytical critical values with CLR's simulated ones in one causal cell: they agree.
     - In the toy, selection matters only at gaps ≥ 0.5.
-- **Excess width:** tables report mean CI width minus the true band width. The causal tables add a true-band-width column.
+- **Excess width:** figures (and any table) report mean CI width minus the target band width. The causal tables, if reinstated, add a target-band-width column.
 - **Causal table rows:** `causal_sim_tables --row-rule convex-wins`. For each Λ₁, they are the (up to) three Λ₂ where the convex split beats the split intersection and the convex CLR beats CLR, by the largest margin, with all four valid. The text states this rule.
 - **Removed:** the calibrated intersection is out of every table and figure (still computed and checked in code). The naive intersection is not in the paper (its figure `fig_undercoverage_mt.pdf` was deleted on 2026-11-22).
-- **Open:** whether to keep the causal Results opening remark about DGK's original design.
+- **Resolved (2026-12-02):** the causal Results opening remark about DGK's original design is not in the paper.
 
 ### Where things are in the paper
-The paper is the CLeaR 2027 submission (submitted 2026-11-16, imported from the CLeaR Overleaf zip on 2026-11-22). Since 2026-11-26 the main file is `arxiv.tex` (`article`, amsthm, Latin Modern, no acknowledgements); the CLeaR class files and `compiled.tex` were deleted after the post-submission text fixes were copied to the CLeaR Overleaf by hand. Not yet on arXiv (needs Brieuc's agreement). The previous local paper is in `Tex_Outdated/pre_clear_paper/`, which holds the scaled, forest and estimated-bands appendices and the toy tables.
+The paper is the CLeaR 2027 submission (submitted 2026-11-16, imported from the CLeaR Overleaf zip on 2026-11-22). Since 2026-11-26 the main file is `arxiv.tex` (`article`, amsthm, Latin Modern, with acknowledgements: funding, thanks and an AI-use statement); the CLeaR class files and `compiled.tex` were deleted after the post-submission text fixes were copied to the CLeaR Overleaf by hand. Brieuc agreed to post it on arXiv (2026-12-02); not yet posted. The arXiv upload is `arxiv_sub/` (gitignored, 2026-12-02): one flattened `arxiv.tex` with the bibliography inlined and comments stripped, plus the five figure PDFs. arXiv needs source, not the PDF, and rejects the spaces in our folder names. Rebuild it after any paper change (see Commands). The previous local paper is in `Tex_Outdated/pre_clear_paper/`, which holds the scaled, forest and estimated-bands appendices and the toy tables.
 - **Sections:**
-    - Introduction; Related literature.
-    - Methodology: `notation_setup.tex`, `Intersection Bounds/CLR.tex`, `Convex/convex.tex`, `Intersection Bounds/CLR_Convex.tex`.
-    - Results: `Non-Causal Toy/toy_sim.tex`, `Causal Simulations/causal_sim.tex`.
-    - `Discussion/discussion.tex`.
-    - Appendix: `Theoretical Proofs/proofs.tex` (A, B), `Extended Simulation Details and Results/app_causalsim.tex` (C DGPs, D.1 parametric, D.2 AIS).
+    - 1 Introduction; 2 Related Literature.
+    - 3 Methodology: 3.1 `notation_setup.tex`, 3.2 `Intersection Bounds/CLR.tex`, 3.3 `Convex/convex.tex` (3.3.1 oracle, 3.3.2 split), with `Intersection Bounds/CLR_Convex.tex` as 3.3.3.
+    - 4 Simulation Studies (files in `Results/`): `Non-Causal Toy/toy_sim.tex`, `Causal Simulations/causal_sim.tex`.
+    - 5 `Discussion/discussion.tex`; Acknowledgements; references.
+    - Appendix: `Theoretical Proofs/proofs.tex` (A oracle-weight derivation, `app:oracle-weight`; B split validity; C convex CLR), `Extended Simulation Details and Results/app_causalsim.tex` (D DGPs, E.1 parametric, E.2 AIS).
 - **Figures** (flat `Figures/{toy_sim,causal_sim}/`; code, runs and commands in `Figures/PROVENANCE.md`):
     - Fig. 1 `fig_coverage_excess_by_gap_mt` (toy, log gap axis).
     - Fig. 2 `fig_coverage_excess_lambda4_mt` (causal, Λ₁ = 4).

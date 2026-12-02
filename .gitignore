@@ -8,6 +8,8 @@ __pycache__/
 
 # LaTeX synced with Overleaf
 partialID_Overleaf/
+# arXiv upload bundle (built from partialID_Overleaf/arxiv.tex)
+arxiv_sub/
 
 # Claude's local notes
 quality_reports/session_logs
