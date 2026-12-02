@@ -245,3 +245,4 @@ Agents (in `.claude/agents/`): code-reviewer, proofreader, methods-reviewer, cit
 - Paper input files are named `fig_|tab_<content>_<mt|app>` (main text or appendix), with no hash. The hash, command and old name go in PROVENANCE.md. This replaces the hash-in-name rule of /update-paper-figs.
 - Analytical (closed-form or tube-formula) critical values are not a contribution. They are what CLR choose not to do, and they are available here only because the studies are independent and d = 1.
 - In the paper use the Methods notation, not code names: weights $\omega_L$, $\omega_U$; oracle $\omega^{\ast}$ (`\ast`; estimate $\hat\omega^{\ast}$); population bounds $L_k, U_k$.
+- Don't flag in proofreads (2026-12-02): the two funders in the acknowledgements ("Novo Nordisk A/S" for G.B., "A/L" for B.L.) are deliberate, and Appendix C ending on the P(v) item is fine (it is a check of CLR's conditions).
