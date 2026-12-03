@@ -5,7 +5,11 @@ paper counterpart of toy_sim_slide_figs.py.
 
 Usage, from the repo root:
     python -m src.latex.toy_sim_paper_figs [--results <results.csv>]
-        [--ratios 1 3 5] [--out-dir <dir>]
+        [--ratios 1 3 5] [--out-dir <dir>] [--gap-scale log+0.05]
+        [--merged-figsize W H] [--heatmap-figsize W H]
+        [--heatmap-font-size 6] [--heatmap-ratios 1]
+The size flags (since 2026-12-03) draw slide versions; their defaults give
+the paper's figures.
 Outputs, in src/outputs/toy_sim/ (or --out-dir):
     coverage_by_gap_r<ratios>.pdf  joint coverage of the true band against
         equal gaps g_L = g_U (every gap in the results), one panel per ratio
@@ -30,7 +34,7 @@ Outputs, in src/outputs/toy_sim/ (or --out-dir):
         (M13), in the colours of the figures above.
     joint_coverage_naive_r<ratios>.pdf  joint coverage (%) of the true band
         over (g_L, g_U) for the naive intersection CI (M1), one heatmap per
-        ratio r in a row; one colour scale for all panels, centred at the
+        ratio r (--heatmap-ratios, default --ratios) in a row; one colour scale for all panels, centred at the
         nominal level. Sized for the 6.0 in PMLR text width.
 """
 
@@ -89,11 +93,17 @@ def plot_naive_coverage_heatmaps(
     ratios: Sequence[float],
     cfg: toy_sim.ToyConfig,
     out_path: Path,
+    figsize: tuple[float, float] = HEATMAP_FIGSIZE,
+    annot_fontsize: float = HEATMAP_FONT_SIZE,
 ) -> None:
     """Joint coverage heatmaps of the naive intersection CI, one per ratio r.
 
     Coverage is in percent so the values fit the cells. All panels share one
     colour scale, centred at the nominal level, so colours compare across r.
+
+    Args:
+        figsize: Figure size in inches; the default fits the paper.
+        annot_fontsize: Size of the cell values.
     """
     mats = [
         100 * toy_sim_plots.pivot_cells(df, toy_sim.M1, r, "cov_joint",
@@ -105,12 +115,12 @@ def plot_naive_coverage_heatmaps(
     font_size = toy_sim_plots.PAPER_FONT_SIZE
     # Constrained layout keeps the margins small, so the cells are wide
     # enough for their values at the 6.0 in text width.
-    fig, axes = plt.subplots(1, len(ratios), figsize=HEATMAP_FIGSIZE,
+    fig, axes = plt.subplots(1, len(ratios), figsize=figsize,
                              layout="constrained", squeeze=False)
     for j, (ax, mat, r) in enumerate(zip(axes[0], mats, ratios)):
         im = toy_sim_plots.draw_heatmap(
             ax, mat, colour_norm, "{:.1f}", cfg.gaps, title=f"$r = {r:g}$",
-            ylabel=j == 0, annot_fontsize=HEATMAP_FONT_SIZE,
+            ylabel=j == 0, annot_fontsize=annot_fontsize,
             label_fontsize=font_size, title_fontsize=font_size + 1,
         )
         if j > 0:  # panels share the g_L axis; label it once
@@ -145,6 +155,19 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
                         help="Gap axis of the merged figures: categorical "
                              "(evenly spaced), symlog, or log+<c> for "
                              "log(c + g), e.g. log+0.05.")
+    parser.add_argument("--merged-figsize", type=float, nargs=2,
+                        default=list(MERGED_FIGSIZE),
+                        help="Size of the merged figures, in; the default "
+                             "fits the paper.")
+    parser.add_argument("--heatmap-figsize", type=float, nargs=2,
+                        default=list(HEATMAP_FIGSIZE),
+                        help="Size of the naive-coverage heatmaps, in.")
+    parser.add_argument("--heatmap-font-size", type=float,
+                        default=HEATMAP_FONT_SIZE,
+                        help="Size of the heatmap cell values.")
+    parser.add_argument("--heatmap-ratios", type=float, nargs="+",
+                        default=None,
+                        help="Ratios r of the heatmaps; defaults to --ratios.")
     return parser.parse_args(argv)
 
 
@@ -158,6 +181,7 @@ def main() -> None:
         raise ValueError(f"No cells with r in {missing}; have "
                          f"{sorted(set(df.r))}")
     out_dir = args.results.parent if args.out_dir is None else args.out_dir
+    out_dir.mkdir(parents=True, exist_ok=True)
 
     ratios = "-".join(f"{r:g}" for r in args.ratios)
     fig_path = out_dir / f"coverage_by_gap_r{ratios}.pdf"
@@ -185,15 +209,26 @@ def main() -> None:
         toy_sim_plots.plot_coverage_and_excess_by_gap(
             df, methods, PAPER_LABELS, INTERSECTION_METHODS, cfg.gaps,
             args.ratios, cfg.true_hi - cfg.true_lo, 1 - cfg.alpha, cfg.reps,
-            toy_sim.UNDERCOVER_SES, merged_path, figsize=MERGED_FIGSIZE,
+            toy_sim.UNDERCOVER_SES, merged_path,
+            figsize=tuple(args.merged_figsize),
             ncol=LEGEND_NCOL, row_starts=row_starts,
             style_order=COVERAGE_METHODS, gap_scale=args.gap_scale,
             xlabel=MERGED_XLABEL,
         )
         print(f"Written to {merged_path}")
 
-    heatmap_path = out_dir / f"joint_coverage_naive_r{ratios}.pdf"
-    plot_naive_coverage_heatmaps(df, args.ratios, cfg, heatmap_path)
+    heatmap_ratios = args.heatmap_ratios or args.ratios
+    missing = sorted(set(heatmap_ratios) - set(df.r))
+    if missing:
+        raise ValueError(f"No cells with r in {missing}; have "
+                         f"{sorted(set(df.r))}")
+    heatmap_tag = "-".join(f"{r:g}" for r in heatmap_ratios)
+    heatmap_path = out_dir / f"joint_coverage_naive_r{heatmap_tag}.pdf"
+    plot_naive_coverage_heatmaps(
+        df, heatmap_ratios, cfg, heatmap_path,
+        figsize=tuple(args.heatmap_figsize),
+        annot_fontsize=args.heatmap_font_size,
+    )
     print(f"Written to {heatmap_path}")
 
 
